@@ -299,7 +299,6 @@ fun WellnessAppShell() {
                             onOpenEditProfileDialog = { showEditProfileDialog = true },
                             onShiftMonth = viewModel::shiftSelectedMonth,
                             onSaveProfile = viewModel::updateUserProfile,
-                            onSignOut = {}
                         )
                     }
                 }
