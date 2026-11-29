@@ -37,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
@@ -73,7 +72,7 @@ private fun ExerciseAnimationType.spriteAsset(): String = when (this) {
  * to the image edges. Flood filling avoids removing isolated dark clothing.
  */
 private fun loadExerciseSprite(context: android.content.Context, assetName: String): ImageBitmap {
-    val decoded = context.assets.open("exercises/$assetName").use(BitmapFactory::decodeStream)
+    val decoded = context.assets.open("exercises/$assetName").use { BitmapFactory.decodeStream(it) }
         ?: error("Não foi possível decodificar $assetName")
 
     val scaled = Bitmap.createScaledBitmap(decoded, 1120, 560, true)
