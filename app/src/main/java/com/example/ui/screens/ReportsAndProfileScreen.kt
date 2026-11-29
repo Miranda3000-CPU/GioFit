@@ -19,18 +19,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -66,7 +63,6 @@ fun ReportsAndProfileScreen(
     onOpenEditProfileDialog: () -> Unit,
     onShiftMonth: (Int) -> Unit,
     onSaveProfile: (displayName: String, weeklyGoal: Int, env: WorkoutEnvironment) -> Unit,
-    onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data
@@ -239,7 +235,7 @@ fun ReportsAndProfileScreen(
                 )
             }
 
-            // Editable Profile & Sign Out Card
+            // Perfil local
             item {
                 Surface(
                     shape = RoundedCornerShape(24.dp),
@@ -298,24 +294,7 @@ fun ReportsAndProfileScreen(
                                 Text("Editar perfil")
                             }
 
-                            OutlinedButton(
-                                onClick = onSignOut,
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
-                                modifier = Modifier
-                                    .height(48.dp)
-                                    .testTag("sign_out_button")
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.Logout,
-                                    contentDescription = "Sair da conta",
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text("Sair")
-                            }
+
                         }
                     }
                 }
