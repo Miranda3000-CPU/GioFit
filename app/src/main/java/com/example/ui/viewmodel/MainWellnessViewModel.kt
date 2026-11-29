@@ -12,7 +12,6 @@ import com.example.model.UserProfile
 import com.example.model.WorkoutEnvironment
 import com.example.model.WorkoutLog
 import com.example.model.WorkoutProgram
-import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -83,13 +82,9 @@ class MainWellnessViewModel(
             UiState.Success(profile ?: UserProfile(userId = currentUserId, displayName = "Giovanna"))
         }
         .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing profile", rootError)
-            emit(UiState.Error(rootError.message ?: "Erro ao carregar perfil."))
+            if (error is CancellationException) throw error
+            Log.w(TAG, "Error observing profile", error)
+            emit(UiState.Error(error.message ?: "Erro ao carregar perfil."))
         }
         .stateIn(
             scope = viewModelScope,
@@ -100,13 +95,9 @@ class MainWellnessViewModel(
     val workoutLogsState: StateFlow<UiState<List<WorkoutLog>>> = repository.observeWorkoutLogs(currentUserId)
         .map<List<WorkoutLog>, UiState<List<WorkoutLog>>> { UiState.Success(it) }
         .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing workoutLogs", rootError)
-            emit(UiState.Error(rootError.message ?: "Erro ao carregar historico de treinos."))
+            if (error is CancellationException) throw error
+            Log.w(TAG, "Error observing workoutLogs", error)
+            emit(UiState.Error(error.message ?: "Erro ao carregar historico de treinos."))
         }
         .stateIn(
             scope = viewModelScope,
@@ -117,13 +108,9 @@ class MainWellnessViewModel(
     val moodEntriesState: StateFlow<UiState<List<MoodEntry>>> = repository.observeMoodEntries(currentUserId)
         .map<List<MoodEntry>, UiState<List<MoodEntry>>> { UiState.Success(it) }
         .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing moodEntries", rootError)
-            emit(UiState.Error(rootError.message ?: "Erro ao carregar diario de humor."))
+            if (error is CancellationException) throw error
+            Log.w(TAG, "Error observing moodEntries", error)
+            emit(UiState.Error(error.message ?: "Erro ao carregar diario de humor."))
         }
         .stateIn(
             scope = viewModelScope,
