@@ -1,8 +1,10 @@
 package com.example.ui.components
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -37,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
@@ -47,41 +51,123 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.min
+import kotlin.math.roundToInt
 
-private const val SPRITE_COLUMNS = 4
-private const val SPRITE_ROWS = 2
-private const val FRAME_COUNT = SPRITE_COLUMNS * SPRITE_ROWS
-private const val FRAME_DELAY_MS = 150L
-private val FRAME_SEQUENCE = intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1)
+private data class FrameBounds(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int
+) {
+    val width: Int get() = right - left
+    val height: Int get() = bottom - top
+}
 
-private fun ExerciseAnimationType.spriteAsset(): String = when (this) {
-    ExerciseAnimationType.SQUAT -> "IMG-20261129-WA2216.jpg"
-    ExerciseAnimationType.HIP_THRUST -> "IMG-20261129-WA6255.jpg"
-    ExerciseAnimationType.LUNGE -> "IMG-20261129-WA0139.jpg"
-    ExerciseAnimationType.ROMANIAN_DEADLIFT -> "IMG-20261129-WA0490.jpg"
-    ExerciseAnimationType.GLUTE_KICKBACK -> "IMG-20261129-WA3721.jpg"
-    ExerciseAnimationType.ROW -> "IMG-20261129-WA3141.jpg"
-    ExerciseAnimationType.SHOULDER_PRESS -> "IMG-20261129-WA4495.jpg"
-    ExerciseAnimationType.PUSH_UP -> "IMG-20261129-WA1137.jpg"
-    ExerciseAnimationType.PLANK -> "IMG-20261129-WA3237.jpg"
-    ExerciseAnimationType.CAT_COW -> "IMG-20261129-WA7896.jpg"
+private data class SpriteSheetSpec(
+    val assetName: String,
+    val columns: Int,
+    val rows: Int,
+    val frameDelayMs: Long,
+    val customFrames: List<FrameBounds> = emptyList()
+) {
+    val frameCount: Int get() = if (customFrames.isNotEmpty()) customFrames.size else columns * rows
 }
 
 /**
- * Loads a 4x2 JPEG sprite sheet and removes only the black background connected
- * to the image edges. Flood filling avoids removing isolated dark clothing.
+ * Layouts are defined from the supplied original sprite sheets.
+ *
+ * Most exercise sheets are 4x1. Kickback, plank and cat-cow are 4x2.
+ * Push-up is an irregular five-pose composition and therefore uses explicit
+ * source rectangles instead of pretending that it is a regular 4x2 grid.
  */
-private fun loadExerciseSprite(context: android.content.Context, assetName: String): ImageBitmap {
-    val decoded = context.assets.open("exercises/$assetName").use { BitmapFactory.decodeStream(it) }
-        ?: error("Não foi possível decodificar $assetName")
+private fun ExerciseAnimationType.spriteSpec(): SpriteSheetSpec = when (this) {
+    ExerciseAnimationType.SQUAT -> SpriteSheetSpec("IMG-20261129-WA2216.jpg", 4, 1, 700L)
+    ExerciseAnimationType.HIP_THRUST -> SpriteSheetSpec("IMG-20261129-WA6255.jpg", 4, 1, 700L)
+    ExerciseAnimationType.LUNGE -> SpriteSheetSpec("IMG-20261129-WA0139.jpg", 4, 1, 700L)
+    ExerciseAnimationType.ROMANIAN_DEADLIFT -> SpriteSheetSpec("IMG-20261129-WA0490.jpg", 4, 1, 700L)
+    ExerciseAnimationType.GLUTE_KICKBACK -> SpriteSheetSpec("IMG-20261129-WA3721.jpg", 4, 2, 500L)
+    ExerciseAnimationType.ROW -> SpriteSheetSpec("IMG-20261129-WA3141.jpg", 4, 1, 700L)
+    ExerciseAnimationType.SHOULDER_PRESS -> SpriteSheetSpec("IMG-20261129-WA4495.jpg", 4, 1, 700L)
+    ExerciseAnimationType.PUSH_UP -> SpriteSheetSpec(
+        assetName = "IMG-20261129-WA1137.jpg",
+        columns = 1,
+        rows = 1,
+        frameDelayMs = 600L,
+        customFrames = listOf(
+            FrameBounds(0, 260, 620, 630),
+            FrameBounds(1665, 190, 2240, 565),
+            FrameBounds(485, 580, 1105, 985),
+            FrameBounds(1097, 615, 1704, 995),
+            FrameBounds(1678, 530, 2240, 995)
+        )
+    )
+    ExerciseAnimationType.PLANK -> SpriteSheetSpec("IMG-20261129-WA3237.jpg", 4, 2, 500L)
+    ExerciseAnimationType.CAT_COW -> SpriteSheetSpec("IMG-20261129-WA7896.jpg", 4, 2, 500L)
+}
 
-    val scaled = Bitmap.createScaledBitmap(decoded, 1120, 560, true)
-    if (scaled !== decoded) decoded.recycle()
+private fun SpriteSheetSpec.frameSequence(): IntArray = when (frameCount) {
+    4 -> intArrayOf(0, 1, 2, 3, 3, 2, 1, 0)
+    5 -> intArrayOf(0, 1, 2, 3, 4, 4, 3, 2, 1, 0)
+    8 -> intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0)
+    else -> IntArray(frameCount) { it }
+}
 
-    val width = scaled.width
-    val height = scaled.height
+private fun SpriteSheetSpec.frameBounds(bitmapWidth: Int, bitmapHeight: Int): List<FrameBounds> {
+    if (customFrames.isNotEmpty()) {
+        return customFrames.map { frame ->
+            FrameBounds(
+                left = (frame.left / 2240f * bitmapWidth).roundToInt().coerceIn(0, bitmapWidth - 1),
+                top = (frame.top / 1120f * bitmapHeight).roundToInt().coerceIn(0, bitmapHeight - 1),
+                right = (frame.right / 2240f * bitmapWidth).roundToInt().coerceIn(1, bitmapWidth),
+                bottom = (frame.bottom / 1120f * bitmapHeight).roundToInt().coerceIn(1, bitmapHeight)
+            )
+        }
+    }
+
+    val cellWidth = bitmapWidth / columns
+    val cellHeight = bitmapHeight / rows
+    return buildList(frameCount) {
+        for (row in 0 until rows) {
+            for (column in 0 until columns) {
+                val left = column * cellWidth
+                val top = row * cellHeight
+                add(
+                    FrameBounds(
+                        left = left,
+                        top = top,
+                        right = if (column == columns - 1) bitmapWidth else left + cellWidth,
+                        bottom = if (row == rows - 1) bitmapHeight else top + cellHeight
+                    )
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Keeps the source resolution intact. JPEG sheets have their edge-connected
+ * black studio background made transparent without removing dark clothing.
+ */
+private fun loadSpriteSheet(
+    context: Context,
+    assetName: String,
+    removeBlackBackground: Boolean
+): ImageBitmap {
+    val bitmap = context.assets.open("exercises/$assetName").use { input ->
+        BitmapFactory.decodeStream(input)
+    } ?: error("Não foi possível decodificar $assetName")
+
+    if (removeBlackBackground) {
+        removeEdgeConnectedBlack(bitmap)
+    }
+    return bitmap.asImageBitmap()
+}
+
+private fun removeEdgeConnectedBlack(bitmap: Bitmap) {
+    val width = bitmap.width
+    val height = bitmap.height
     val pixels = IntArray(width * height)
-    scaled.getPixels(pixels, 0, width, 0, 0, width, height)
+    bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
 
     val queue = IntArray(pixels.size)
     var head = 0
@@ -90,6 +176,7 @@ private fun loadExerciseSprite(context: android.content.Context, assetName: Stri
     fun enqueueIfBackground(index: Int) {
         val pixel = pixels[index]
         if ((pixel ushr 24) == 0) return
+
         val red = (pixel shr 16) and 0xFF
         val green = (pixel shr 8) and 0xFF
         val blue = pixel and 0xFF
@@ -118,8 +205,34 @@ private fun loadExerciseSprite(context: android.content.Context, assetName: Stri
         if (y < height - 1) enqueueIfBackground(index + width)
     }
 
-    scaled.setPixels(pixels, 0, width, 0, 0, width, height)
-    return scaled.asImageBitmap()
+    bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+}
+
+/** Fits a complete source frame inside the destination, with a small safe margin. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFittedFrame(
+    bitmap: ImageBitmap,
+    bounds: FrameBounds,
+    safeScale: Float = 0.94f
+) {
+    val sourceWidth = bounds.width.coerceAtLeast(1)
+    val sourceHeight = bounds.height.coerceAtLeast(1)
+    val scale = min(
+        size.width / sourceWidth.toFloat(),
+        size.height / sourceHeight.toFloat()
+    ) * safeScale
+
+    val destinationWidth = (sourceWidth * scale).roundToInt().coerceAtLeast(1)
+    val destinationHeight = (sourceHeight * scale).roundToInt().coerceAtLeast(1)
+    drawImage(
+        image = bitmap,
+        srcOffset = IntOffset(bounds.left, bounds.top),
+        srcSize = IntSize(sourceWidth, sourceHeight),
+        dstOffset = IntOffset(
+            ((size.width - destinationWidth) / 2f).roundToInt(),
+            ((size.height - destinationHeight) / 2f).roundToInt()
+        ),
+        dstSize = IntSize(destinationWidth, destinationHeight)
+    )
 }
 
 @Composable
@@ -130,27 +243,35 @@ fun ExerciseGifAnimation(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val assetName = remember(animationType) { animationType.spriteAsset() }
-    val spriteSheet by produceState<ImageBitmap?>(initialValue = null, assetName) {
+    val spec = remember(animationType) { animationType.spriteSpec() }
+    val frameSequence = remember(spec) { spec.frameSequence() }
+    val spriteSheet by produceState<ImageBitmap?>(initialValue = null, spec.assetName) {
         value = withContext(Dispatchers.IO) {
-            runCatching { loadExerciseSprite(context, assetName) }.getOrNull()
+            runCatching {
+                loadSpriteSheet(context, spec.assetName, removeBlackBackground = true)
+            }.getOrNull()
         }
+    }
+    val frameBounds = remember(spriteSheet, spec) {
+        spriteSheet?.let { spec.frameBounds(it.width, it.height) }.orEmpty()
     }
 
     var isPlaying by remember(animationType) { mutableStateOf(true) }
-    var frameIndex by remember(animationType) { mutableStateOf(0) }
+    var animationStep by remember(animationType) { mutableIntStateOf(0) }
     var isInhalePhase by remember(animationType) { mutableStateOf(true) }
 
     LaunchedEffect(isPlaying, spriteSheet, animationType) {
         if (isPlaying && spriteSheet != null) {
             while (true) {
-                delay(FRAME_DELAY_MS)
-                val currentPosition = FRAME_SEQUENCE.indexOf(frameIndex).coerceAtLeast(0)
-                frameIndex = FRAME_SEQUENCE[(currentPosition + 1) % FRAME_SEQUENCE.size]
-                isInhalePhase = frameIndex < FRAME_COUNT / 2
+                delay(spec.frameDelayMs)
+                animationStep = (animationStep + 1) % frameSequence.size
+                isInhalePhase = animationStep < frameSequence.size / 2
             }
         }
     }
+
+    val frameIndex = frameSequence.getOrElse(animationStep) { 0 }
+    val currentFrame = frameBounds.getOrNull(frameIndex)
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -165,7 +286,7 @@ fun ExerciseGifAnimation(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(225.dp)
+                    .height(270.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(
                         Brush.verticalGradient(
@@ -178,28 +299,9 @@ fun ExerciseGifAnimation(
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val bitmap = spriteSheet
-                    if (bitmap != null) {
-                        val frameWidth = bitmap.width / SPRITE_COLUMNS
-                        val frameHeight = bitmap.height / SPRITE_ROWS
-                        val column = frameIndex % SPRITE_COLUMNS
-                        val row = frameIndex / SPRITE_COLUMNS
-                        val scale = min(
-                            size.width / frameWidth.toFloat(),
-                            size.height / frameHeight.toFloat()
-                        )
-                        val destinationWidth = (frameWidth * scale).toInt()
-                        val destinationHeight = (frameHeight * scale).toInt()
-                        val destinationOffset = IntOffset(
-                            ((size.width - destinationWidth) / 2f).toInt(),
-                            ((size.height - destinationHeight) / 2f).toInt()
-                        )
-                        drawImage(
-                            image = bitmap,
-                            srcOffset = IntOffset(column * frameWidth, row * frameHeight),
-                            srcSize = IntSize(frameWidth, frameHeight),
-                            dstOffset = destinationOffset,
-                            dstSize = IntSize(destinationWidth, destinationHeight)
-                        )
+                    val bounds = currentFrame
+                    if (bitmap != null && bounds != null) {
+                        drawFittedFrame(bitmap, bounds)
                     }
                 }
 
@@ -213,9 +315,9 @@ fun ExerciseGifAnimation(
                     Surface(
                         shape = CircleShape,
                         color = if (isInhalePhase) {
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f)
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f)
                         } else {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f)
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f)
                         }
                     ) {
                         Row(
@@ -273,6 +375,102 @@ fun ExerciseGifAnimation(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Original nine-frame welcome animation; no procedural avatar drawing is used. */
+@Composable
+fun WelcomeSpriteAnimation(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val spriteSheet by produceState<ImageBitmap?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                loadSpriteSheet(
+                    context = context,
+                    assetName = "file_00000000f240820ea5481b6300452e5d.png",
+                    removeBlackBackground = false
+                )
+            }.getOrNull()
+        }
+    }
+
+    var frameIndex by remember { mutableIntStateOf(0) }
+    LaunchedEffect(spriteSheet) {
+        if (spriteSheet != null) {
+            while (true) {
+                delay(420L)
+                frameIndex = (frameIndex + 1) % 9
+            }
+        }
+    }
+
+    Canvas(modifier = modifier) {
+        val bitmap = spriteSheet
+        if (bitmap != null) {
+            val frameWidth = bitmap.width / 3
+            val frameHeight = bitmap.height / 3
+            val column = frameIndex % 3
+            val row = frameIndex / 3
+            drawFittedFrame(
+                bitmap = bitmap,
+                bounds = FrameBounds(
+                    left = column * frameWidth,
+                    top = row * frameHeight,
+                    right = if (column == 2) bitmap.width else (column + 1) * frameWidth,
+                    bottom = if (row == 2) bitmap.height else (row + 1) * frameHeight
+                ),
+                safeScale = 0.96f
+            )
+        }
+    }
+}
+
+/** Displays the supplied multi-exercise pose sheet as a static visual guide. */
+@Composable
+fun ExerciseSpriteCatalogPreview(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val referenceSheet by produceState<ImageBitmap?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                loadSpriteSheet(
+                    context = context,
+                    assetName = "file_000000000480820ebe405528e842ac13.png",
+                    removeBlackBackground = false
+                )
+            }.getOrNull()
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Guia visual dos exercícios",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Referência ilustrada das posições. Na ficha individual, acompanhe a sequência completa de cada movimento.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            referenceSheet?.let { bitmap ->
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = "Folha original com poses dos exercícios do GioFit",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(250.dp)
                 )
             }
         }

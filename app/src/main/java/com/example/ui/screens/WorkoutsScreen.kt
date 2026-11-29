@@ -59,6 +59,7 @@ import com.example.data.WellnessCatalog
 import com.example.model.WorkoutEnvironment
 import com.example.model.WorkoutProgram
 import com.example.ui.components.ExerciseGifAnimation
+import com.example.ui.components.ExerciseSpriteCatalogPreview
 import com.example.ui.components.RestQuickStartChip
 import com.example.ui.components.RestTimerCard
 import com.example.ui.viewmodel.ActiveWorkoutSession
@@ -144,6 +145,10 @@ private fun WorkoutCatalogList(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+
+            item {
+                ExerciseSpriteCatalogPreview()
             }
 
             item {

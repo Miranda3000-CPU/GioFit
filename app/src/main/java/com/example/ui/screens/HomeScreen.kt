@@ -54,8 +54,7 @@ import com.example.model.UserProfile
 import com.example.model.WorkoutEnvironment
 import com.example.model.WorkoutLog
 import com.example.model.WorkoutProgram
-import com.example.ui.components.AvatarPoseMode
-import com.example.ui.components.WellnessAvatarCanvas
+import com.example.ui.components.WelcomeSpriteAnimation
 import java.util.Calendar
 
 @Composable
@@ -107,7 +106,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Personalized Greeting Header with Animated 3D-Styled Avatar
+            // Personalized Greeting Header with Original Sprite-Sheet Avatar
             item {
                 Surface(
                     shape = RoundedCornerShape(26.dp),
@@ -127,8 +126,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             modifier = Modifier.size(width = 104.dp, height = 128.dp)
                         ) {
-                            WellnessAvatarCanvas(
-                                poseMode = AvatarPoseMode.WELCOME_WAVE,
+                            WelcomeSpriteAnimation(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .testTag("home_welcome_avatar")
