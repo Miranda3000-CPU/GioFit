@@ -29,44 +29,6 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Restore Firebase Android configuration
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
-            echo "::error title=Missing Firebase configuration::Create the repository secret GOOGLE_SERVICES_JSON with the complete contents of app/google-services.json."
-            exit 1
-          fi
-
-          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-
-          config_path = Path("app/google-services.json")
-          try:
-              config = json.loads(config_path.read_text(encoding="utf-8"))
-          except (OSError, json.JSONDecodeError) as error:
-              raise SystemExit(f"Invalid GOOGLE_SERVICES_JSON secret: {error}")
-
-          expected_package = "com.aistudio.giovannafit.krmxpv"
-          clients = config.get("client", [])
-          matching_client = any(
-              client.get("client_info", {})
-                    .get("android_client_info", {})
-                    .get("package_name") == expected_package
-              for client in clients
-          )
-          if not matching_client:
-              raise SystemExit(
-                  "google-services.json does not contain the Android package "
-                  f"{expected_package}"
-              )
-
-          print("Firebase Android configuration validated.")
-          PY
-
       - name: Accept Android SDK licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -92,12 +54,6 @@ jobs:
                 -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
                 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
             fi
-          fi
-
-      - name: Ensure .env exists for Secrets Gradle Plugin
-        run: |
-          if [ ! -f .env ] && [ -f .env.example ]; then
-            cp .env.example .env
           fi
 
       - name: Run local JVM unit tests
