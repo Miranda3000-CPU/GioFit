@@ -35,18 +35,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -56,9 +52,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.auth.AuthScreen
-import com.example.auth.authStateFlow
-import com.example.auth.signOut
 import com.example.data.WellnessRepository
 import com.example.model.UiState
 import com.example.ui.screens.HomeScreen
@@ -68,9 +61,6 @@ import com.example.ui.screens.ReportsAndProfileScreen
 import com.example.ui.screens.WorkoutsScreen
 import com.example.ui.theme.GiovannaWellnessTheme
 import com.example.ui.viewmodel.MainWellnessViewModel
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 
 const val ROUTE_HOME = "home"
 const val ROUTE_WORKOUTS = "workouts"
@@ -105,35 +95,19 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AppContent() {
-    val currentUser by Firebase.auth.authStateFlow()
-        .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
-    val user = currentUser
-
-    if (user == null) {
-        AuthScreen(onAuthSuccess = {})
-    } else {
-        key(user.uid) {
-            WellnessAppShell(currentUserId = user.uid)
-        }
-    }
+    WellnessAppShell()
 }
 
 @Composable
-fun WellnessAppShell(currentUserId: String) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+fun WellnessAppShell() {
+    val context = LocalContext.current.applicationContext
+    val currentUserId = "local"
 
     val viewModel: MainWellnessViewModel = viewModel(
         key = currentUserId,
         factory = viewModelFactory {
             initializer {
-                val app = checkNotNull(this[APPLICATION_KEY]) {
-                    "APPLICATION_KEY missing from CreationExtras"
-                }
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(databaseId)
-                MainWellnessViewModel(WellnessRepository(db), currentUserId)
+                MainWellnessViewModel(WellnessRepository(context), currentUserId)
             }
         }
     )
@@ -325,12 +299,7 @@ fun WellnessAppShell(currentUserId: String) {
                             onOpenEditProfileDialog = { showEditProfileDialog = true },
                             onShiftMonth = viewModel::shiftSelectedMonth,
                             onSaveProfile = viewModel::updateUserProfile,
-                            onSignOut = {
-                                signOut(
-                                    credentialManager = credentialManager,
-                                    scope = scope
-                                )
-                            }
+                            onSignOut = {}
                         )
                     }
                 }
