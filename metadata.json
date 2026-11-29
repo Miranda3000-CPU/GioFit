@@ -1,0 +1,6 @@
+{
+  "name": "Giovanna Fit",
+  "description": "Aplicativo feminino de treinos (academia e casa), animacoes seguras com cronometro de descanso, diario de humor, ciencia do bem-estar e relatorios mensais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
