@@ -53,6 +53,9 @@ interface WellnessDao {
     @Query("SELECT * FROM user_profile WHERE id = 'local' LIMIT 1")
     fun observeProfile(): Flow<LocalUserProfileEntity?>
 
+    @Query("SELECT * FROM user_profile LIMIT 1")
+    suspend fun observeProfileOnce(): LocalUserProfileEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun saveProfile(profile: LocalUserProfileEntity)
 
