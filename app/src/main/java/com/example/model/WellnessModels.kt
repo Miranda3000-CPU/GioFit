@@ -24,10 +24,8 @@ data class UserProfile(
     val preferredEnvironment: String = WorkoutEnvironment.GYM.wireValue,
 )
 
-@Keep
-@IgnoreExtraProperties
 data class WorkoutLog(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val workoutId: String = "",
     val workoutTitle: String = "",
@@ -40,10 +38,8 @@ data class WorkoutLog(
     val postWorkoutFeeling: Long = 5L,
 )
 
-@Keep
-@IgnoreExtraProperties
 data class MoodEntry(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val dateKey: String = "",
     val monthKey: String = "",
@@ -53,8 +49,6 @@ data class MoodEntry(
     val sleepQuality: Long = 4L,
     val note: String? = null,
     val trainedToday: Boolean = false,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
 enum class ExerciseAnimationType {
