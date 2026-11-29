@@ -1,11 +1,5 @@
 package com.example.model
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
-
 sealed interface UiState<out T> {
     data object Loading : UiState<Nothing>
     data class Success<T>(val data: T) : UiState<T>
@@ -22,16 +16,12 @@ enum class WorkoutEnvironment(val wireValue: String, val labelPt: String) {
     }
 }
 
-@Keep
-@IgnoreExtraProperties
 data class UserProfile(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val displayName: String = "Giovanna",
     val weeklyWorkoutGoal: Long = 4L,
     val preferredEnvironment: String = WorkoutEnvironment.GYM.wireValue,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
 @Keep
@@ -48,8 +38,6 @@ data class WorkoutLog(
     val dateKey: String = "",
     val monthKey: String = "",
     val postWorkoutFeeling: Long = 5L,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
 @Keep
