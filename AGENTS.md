@@ -18,7 +18,7 @@ Este repositório contém o aplicativo Android **Giovanna Fit**, construído em 
   - `data/WellnessRepository.kt` e `data/FirestoreErrorHandler.kt`: leitura em tempo real via `.snapshots()` (`ServerTimestampBehavior.ESTIMATE`) e mutações seguras retornando `Result<Unit>` com log JSON estruturado (`handleFirestoreError`).
   - `auth/GoogleAuthHelper.kt` e `auth/AuthScreen.kt`: autenticação exclusivamente via **Jetpack Credential Manager** (`GetSignInWithGoogleOption` interativo + `GetGoogleIdOption` silencioso) e `signOut` em `NonCancellable`.
   - `ui/viewmodel/MainWellnessViewModel.kt`: gerenciamento de estado reativo (`StateFlow`), cronômetro monotônico de descanso (`SystemClock.elapsedRealtime()`) e agregação de relatórios mensais (`Calendar`/`SimpleDateFormat` compatíveis com API 24+).
-  - `ui/components/`: `ExerciseGifAnimation.kt` (animações contínuas em `Canvas`), `RestTimerComponents.kt`, `MonthlyCharts.kt`.
+  - `ui/components/`: `WellnessAvatarRenderer.kt` (avatar feminino estilo 3D em camadas com cabelo ondulado curto e conjunto terracota/sálvia a 60fps), `ExerciseGifAnimation.kt`, `RestTimerComponents.kt`, `MonthlyCharts.kt`.
   - `ui/screens/`: `HomeScreen.kt`, `WorkoutsScreen.kt`, `MoodAndScienceScreen.kt`, `ReportsAndProfileScreen.kt`.
   - `ui/theme/`: paleta **Terracota Suave, Verde Sálvia e Creme Acolhedor** (`Color.kt`, `Theme.kt`) e fontes locais (`Fraunces`, `Plus Jakarta Sans`) em `res/font/`.
 
@@ -59,7 +59,7 @@ Este repositório contém o aplicativo Android **Giovanna Fit**, construído em 
 
 ### GitHub Actions (`.github/workflows/build-apk.yml`)
 - O workflow é disparado em `push` (`main` / `master`), `pull_request` e manualmente via `workflow_dispatch`.
-- Configura **JDK 21**, **Android SDK** e **Gradle 9.3.1** (via `gradle/actions/setup-gradle@v4`, evitando falhas pela ausência de `gradlew`).
+- Configura **JDK 21**, utiliza o Android SDK pré-instalado em `$ANDROID_HOME` com aceite automático de licenças (`sdkmanager --licenses`, sem `android-actions/setup-android@v3` para evitar a falha do pacote obsoleto `tools`) e **Gradle 9.3.1** (via `gradle/actions/setup-gradle@v4`).
 - Restaura `debug.keystore` de `debug.keystore.base64`, garante `.env` a partir de `.env.example`, executa testes unitários JVM, compila o APK (`app/build/outputs/apk/debug/app-debug.apk`) e publica o artefato `giovanna-fit-debug-apk`.
 
 ---
